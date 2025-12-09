@@ -1,0 +1,9 @@
+Team-members:
+1. Christopher Thomson - 30186596
+2. Elda Britu - 30158734
+3. Bentley Chai - 30163927
+4. Rainbow Peng - 30113718
+5. Fairooz Haque - 30175289
+
+Repo Name = seng513-202501-group-2
+Repo URL: https://csgit.ucalgary.ca/christopher.thomson/seng513-202401-group-2

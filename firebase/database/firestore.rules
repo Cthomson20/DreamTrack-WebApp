@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ========== Helper Functions ==========
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && getUserRole() == 'admin';
+    }
+    
+    // ========== Users Collection ==========
+    match /users/{userId} {
+      // Anyone authenticated can read user profiles
+      allow read: if isAuthenticated();
+      
+      // Users can create their own account during registration
+      allow create: if isAuthenticated() && isOwner(userId);
+      
+      // Users can update their own profile OR admin can update anyone
+      allow update: if isOwner(userId) || isAdmin();
+      
+      // Only admins can delete users
+      allow delete: if isAdmin();
+    }
+    
+    // ========== Applications Collection ==========
+    match /applications/{applicationId} {
+      // Job seekers can read their own applications
+      // Admins can read all applications
+      allow read: if (isAuthenticated() && isOwner(resource.data.userId)) 
+                  || isAdmin();
+      
+      // Job seekers can create applications with their userId
+      // Admins can create applications for anyone
+      allow create: if (isAuthenticated() && 
+                       request.auth.uid == request.resource.data.userId)
+                    || isAdmin();
+      
+      // Job seekers can update/delete their own applications
+      // Admins can update/delete any application
+      allow update, delete: if (isAuthenticated() && isOwner(resource.data.userId))
+                            || isAdmin();
+    }
+
+		// ========== Position Collection ========== 
+    match /positions/{positionId} {
+    	// Employers can read their own Positions
+      // Admins can read all Positions
+    	allow read: if (isAuthenticated() && isOwner(resource.data.userId))
+      						|| isAdmin();
+                  
+      // Employers can create Positions with their userId
+      // Admins can create Positions for anyone
+      allow create: if (isAuthenticated() && 
+      								 request.auth.uid == request.resource.data.userId)
+                  	|| isAdmin();
+      
+      // Employers can update/delete their own Positions
+      // Employers can update.delete any Position
+      allow update, delete: if (isAuthenticated() && isOwner(resource.data.userId))
+                            || isAdmin();
+    }
+    
+    
+    // ========== Applicant Sub-Collection in Positions ========== 
+    match /positions/{positionId}/applicants/{applicantId} {
+    	// Employers can read Applicants for their own Positions
+      // Admins can read all Applicants for any Positions
+    	allow read: if (isAuthenticated() && isOwner(resource.data.userId))
+      						|| isAdmin();
+                  
+      // Employers can create Applicants for Positions with their userId
+      // Admins can create Applicants for anyone
+      allow create: if (isAuthenticated() && 
+      								 request.auth.uid == request.resource.data.userId)
+                  	|| isAdmin();
+      
+      // Employers can update/delete Applicants for their Positions
+      // Employers can update.delete any Applicant
+      allow update, delete: if (isAuthenticated() && isOwner(resource.data.userId))
+                            || isAdmin();
+    }
+  }
+}
